@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { RATE_CARD, SYSTEM_PARAMETERS, TRAFFIC_TEMPLATES } from '../../config/cloudwise.config.js';
+import { RATE_CARD, SYSTEM_PARAMETERS, TRAFFIC_TEMPLATES } from '../config/cloudwise.config.js';
 import { calculateInstancesNeeded, simulateElasticity } from '../src/engine/elasticity.js';
 import { calculateCosts } from '../src/engine/cost.js';
 import { evaluateWorkload } from '../src/engine/index.js';

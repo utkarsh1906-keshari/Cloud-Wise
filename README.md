@@ -14,7 +14,7 @@
 
 All system parameters and fictional ABES Cloud rate card values live in **one single source-of-truth file**:
 
-> **`config/cloudwise.config.js`**
+> **`backend/config/cloudwise.config.js`**
 
 | Parameter | Value | Meaning |
 |---|---|---|

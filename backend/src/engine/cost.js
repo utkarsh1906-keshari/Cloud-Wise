@@ -1,4 +1,4 @@
-import { RATE_CARD, SYSTEM_PARAMETERS } from '../../../config/cloudwise.config.js';
+import { RATE_CARD, SYSTEM_PARAMETERS } from '../../config/cloudwise.config.js';
 import { calculateInstancesNeeded } from './elasticity.js';
 
 function round2(value) {

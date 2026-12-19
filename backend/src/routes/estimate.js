@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { evaluateWorkload } from '../engine/index.js';
-import { getPublicConfig } from '../../../config/cloudwise.config.js';
+import { getPublicConfig } from '../../config/cloudwise.config.js';
 
 const router = Router();
 

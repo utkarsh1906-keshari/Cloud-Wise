@@ -1,4 +1,4 @@
-import { SYSTEM_PARAMETERS, VALIDATION_LIMITS } from '../../../config/cloudwise.config.js';
+import { SYSTEM_PARAMETERS, VALIDATION_LIMITS } from '../../config/cloudwise.config.js';
 
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);

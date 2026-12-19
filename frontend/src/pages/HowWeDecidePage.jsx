@@ -52,7 +52,7 @@ export default function HowWeDecidePage() {
           <h2 className="text-sm font-semibold text-ink">1. System Parameters (Single Config File)</h2>
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted">
             <Code2 className="h-3.5 w-3.5" />
-            config/cloudwise.config.js
+            backend/config/cloudwise.config.js
           </span>
         </div>
         <div className="overflow-x-auto">

@@ -18,8 +18,13 @@ export function createApp() {
         if (env.frontendOrigins.includes('*') || env.frontendOrigins.includes(origin)) {
           return callback(null, true);
         }
-        // Allow Vercel preview subdomains during hackathon deployments
-        if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+        // Allow same-project Vercel deployment domains (preview and production custom domains)
+        if (
+          (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`) ||
+          (process.env.VERCEL_PROJECT_PRODUCTION_URL &&
+            origin === `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) ||
+          /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+        ) {
           return callback(null, true);
         }
         const corsErr = new Error(`Origin ${origin} is not allowed by CORS policy.`);

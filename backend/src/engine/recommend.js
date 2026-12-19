@@ -1,4 +1,4 @@
-import { DECISION_RULES } from '../../../config/cloudwise.config.js';
+import { DECISION_RULES } from '../../config/cloudwise.config.js';
 
 /**
  * Deterministic, explainable recommendation engine.

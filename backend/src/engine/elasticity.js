@@ -1,4 +1,4 @@
-import { SYSTEM_PARAMETERS } from '../../../config/cloudwise.config.js';
+import { SYSTEM_PARAMETERS } from '../../config/cloudwise.config.js';
 
 function round2(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;

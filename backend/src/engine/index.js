@@ -1,4 +1,4 @@
-import { RATE_CARD, SYSTEM_PARAMETERS } from '../../../config/cloudwise.config.js';
+import { RATE_CARD, SYSTEM_PARAMETERS } from '../../config/cloudwise.config.js';
 import { validateWorkload } from './validate.js';
 import { computeTrafficStats, simulateElasticity } from './elasticity.js';
 import { calculateCosts } from './cost.js';
