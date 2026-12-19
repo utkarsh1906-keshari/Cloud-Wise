@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment variables & secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+*/.env
+*/.env.local
+
+# Build output
+frontend/dist/
+dist/
+build/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

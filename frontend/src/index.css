@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  body {
+    background-color: #fafafa;
+    color: #09090b;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+
+  /* Crisp numeric alignment across tables, metrics, and ledgers */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-surface border border-line rounded-lg shadow-panel;
+  }
+
+  .panel-header {
+    @apply px-5 py-3.5 border-b border-line flex items-center justify-between gap-3;
+  }
+
+  .panel-body {
+    @apply p-5;
+  }
+
+  .label-caps {
+    @apply text-[11px] font-medium uppercase tracking-[0.06em] text-ink-muted;
+  }
+
+  .input-field {
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted
+      transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15
+      disabled:bg-subtle disabled:text-ink-muted;
+  }
+
+  .input-field-error {
+    @apply border-breach focus:border-breach focus:ring-breach/15;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-3.5 py-2 text-sm font-medium text-white
+      shadow-xs transition-colors hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-ink/20
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-accent px-3.5 py-2 text-sm font-medium text-white
+      shadow-xs transition-colors hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/25
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink
+      shadow-xs transition-colors hover:bg-subtle hover:border-line-strong focus:outline-none focus:ring-2 focus:ring-ink/10
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-ink-secondary
+      transition-colors hover:bg-subtle hover:text-ink focus:outline-none;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium border;
+  }
+
+  .badge-accent {
+    @apply bg-accent-subtle text-accent border-accent-border;
+  }
+
+  .badge-neutral {
+    @apply bg-subtle text-ink-secondary border-line;
+  }
+
+  .badge-breach {
+    @apply bg-breach-subtle text-breach border-breach-border;
+  }
+
+  .badge-ok {
+    @apply bg-ok-subtle text-ok border-ok-border;
+  }
+
+  .badge-warn {
+    @apply bg-warn-subtle text-warn border-warn-border;
+  }
+}
+
+/* Restrained custom scrollbars for 24-hour editor & tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
