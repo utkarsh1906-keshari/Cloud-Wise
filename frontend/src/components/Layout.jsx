@@ -58,9 +58,9 @@ export default function Layout({ children }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-mono text-ink-secondary">
+            <span className="hidden sm:inline-flex items-center gap-2 rounded-md border border-line bg-canvas px-2.5 py-1 text-xs text-ink-secondary">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-              ABES Cloud Rate Card
+              Simulated pricing · ABES Cloud
             </span>
 
             <button

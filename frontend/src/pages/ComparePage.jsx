@@ -5,14 +5,19 @@ import { deleteScenario, getScenario, listScenarios } from '../lib/api.js';
 import { formatDateTime, formatINR, formatPct } from '../lib/format.js';
 import { EmptyState, ErrorBanner, LoadingState, Toast } from '../components/StateFeedback.jsx';
 
-function DeltaCell({ a, b, format = (v) => String(v), lowerIsBetter = true }) {
+function DeltaCell({ a, b, format = (v) => String(v), semantic = 'cost' }) {
   const diff = b - a;
   if (Math.abs(diff) < 0.01) {
-    return <span className="font-mono text-xs text-ink-muted">No difference</span>;
+    return <span className="font-mono text-xs text-ink-muted">Same</span>;
   }
-  const bBetter = lowerIsBetter ? diff < 0 : diff > 0;
+  const colorClass =
+    semantic === 'neutral'
+      ? 'text-ink-secondary'
+      : diff < 0
+        ? 'text-ok'
+        : 'text-warn';
   return (
-    <span className={`font-mono text-xs font-medium ${bBetter ? 'text-ok' : 'text-warn'}`}>
+    <span className={`font-mono text-xs font-medium ${colorClass}`}>
       {diff > 0 ? '+' : '−'}
       {format(Math.abs(diff))}
     </span>
@@ -100,7 +105,7 @@ export default function ComparePage() {
   const handleDelete = async (id, name) => {
     try {
       await deleteScenario(id);
-      setToast({ message: `Deleted "${name}".`, tone: 'ok' });
+      setToast({ message: `Removed "${name}" from saved scenarios.`, tone: 'ok' });
       const remaining = scenarios.filter((s) => s.id !== id);
       setScenarios(remaining);
       const nextA = idA && idA !== id ? idA : remaining[0]?.id || '';
@@ -116,21 +121,63 @@ export default function ComparePage() {
   };
 
   if (loadingList) {
-    return <LoadingState label="Fetching saved scenarios from Neon PostgreSQL…" />;
+    return <LoadingState label="Loading your saved scenarios…" />;
   }
 
+  const buildSummaryPoints = (a, b) => {
+    const points = [];
+    const costDiff = b.cheapestMonthlyCost - a.cheapestMonthlyCost;
+    if (Math.abs(costDiff) < 1) {
+      points.push(`Both scenarios have virtually the same lowest monthly bill (${formatINR(a.cheapestMonthlyCost)}/mo).`);
+    } else if (costDiff < 0) {
+      points.push(
+        `${b.name} costs ${formatINR(Math.abs(costDiff))}/mo less than ${a.name} (${formatINR(b.cheapestMonthlyCost)} vs ${formatINR(a.cheapestMonthlyCost)}).`
+      );
+    } else {
+      points.push(
+        `${a.name} costs ${formatINR(costDiff)}/mo less than ${b.name} (${formatINR(a.cheapestMonthlyCost)} vs ${formatINR(b.cheapestMonthlyCost)}).`
+      );
+    }
+
+    if (a.serviceModel === b.serviceModel && a.deploymentModel === b.deploymentModel) {
+      points.push(`Both receive the same recommendation: ${a.serviceModel} with ${a.deploymentModel} Cloud.`);
+    } else {
+      points.push(
+        `Architecture changes from ${a.serviceModel} / ${a.deploymentModel} (${a.name}) to ${b.serviceModel} / ${b.deploymentModel} (${b.name}).`
+      );
+    }
+
+    const breachDiff = b.slaBreachCount - a.slaBreachCount;
+    const pluralHrs = (n) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
+    if (breachDiff === 0) {
+      points.push(
+        a.slaBreachCount === 0
+          ? 'Neither scenario has temporary capacity shortfalls from the 1-hour startup delay.'
+          : `Both scenarios experience ${pluralHrs(a.slaBreachCount)} of temporary startup-delay shortfall.`
+      );
+    } else {
+      const fewer = breachDiff < 0 ? b : a;
+      const more = breachDiff < 0 ? a : b;
+      points.push(
+        `${fewer.name} has fewer startup-delay shortfall hours (${fewer.slaBreachCount} vs ${more.slaBreachCount}).`
+      );
+    }
+
+    return points;
+  };
+
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight text-ink">Compare Saved Scenarios</h1>
-        <p className="text-xs text-ink-secondary">
-          Select any two scenarios persisted in PostgreSQL to compare architecture recommendations, costs, and elasticity trade-offs side by side.
+    <div className="mx-auto max-w-[1160px] space-y-6">
+      <div className="space-y-1.5 pt-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Compare two saved scenarios</h1>
+        <p className="text-sm text-ink-secondary max-w-2xl leading-relaxed">
+          Pick any two saved estimates to see how their recommended architecture, monthly costs, and scaling behaviour differ side by side.
         </p>
       </div>
 
       {listError && (
         <ErrorBanner
-          title="Database unavailable"
+          title="Could not load saved scenarios"
           message={listError}
           onRetry={fetchList}
         />
@@ -139,233 +186,266 @@ export default function ComparePage() {
       {!listError && scenarios.length === 0 && (
         <EmptyState
           icon={GitCompareArrows}
-          title="No saved scenarios yet"
-          description="Evaluate a workload in the Advisor and click Save Scenario to persist it to Neon PostgreSQL. Saved scenarios can then be shared and compared side by side."
+          title="You have not saved any scenarios yet"
+          description="To compare two setups, complete the guided Advisor questions, review your estimate, and click “Save & get shareable link”. Once you save at least two scenarios, they will appear here for side-by-side comparison."
           action={
-            <Link to="/" className="btn-primary text-xs">
-              Open Workload Advisor
+            <Link to="/" className="btn-accent text-xs py-2 px-4">
+              Start a new estimate in the Advisor
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           }
         />
       )}
 
+      {!listError && scenarios.length === 1 && (
+        <div className="rounded-md border border-line bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-ink-secondary">
+          <span>
+            You have <strong className="text-ink">1 saved scenario</strong> ({scenarios[0].name}). Save one more estimate in the Advisor to compare two setups side by side.
+          </span>
+          <Link to="/" className="btn-primary text-xs py-1.5 px-3 shrink-0">
+            Create another estimate
+          </Link>
+        </div>
+      )}
+
       {!listError && scenarios.length > 0 && (
         <>
-          {/* Selector bar */}
-          <div className="panel p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="block space-y-1">
-              <span className="label-caps">Scenario A (Baseline)</span>
+          {/* Scenario selector */}
+          <div className="panel p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-ink">First scenario (baseline)</span>
+              <span className="block text-[11px] text-ink-muted">The setup you want to compare against.</span>
               <select
                 id="compare-scenario-a"
                 name="scenarioA"
                 value={idA}
                 onChange={(e) => setIdA(e.target.value)}
-                className="input-field text-xs"
+                className="input-field pr-8 text-xs mt-1 truncate"
               >
-                <option value="">Select scenario A…</option>
+                <option value="">Choose first scenario…</option>
                 {scenarios.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} — {s.serviceModel}/{s.deploymentModel} ({formatINR(s.cheapestMonthlyCost)}/mo)
+                    {s.name} — {s.serviceModel} / {s.deploymentModel} ({formatINR(s.cheapestMonthlyCost)}/mo)
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="block space-y-1">
-              <span className="label-caps">Scenario B (Candidate)</span>
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-ink">Second scenario (comparison)</span>
+              <span className="block text-[11px] text-ink-muted">The alternative workload or traffic setup to test.</span>
               <select
                 id="compare-scenario-b"
                 name="scenarioB"
                 value={idB}
                 onChange={(e) => setIdB(e.target.value)}
-                className="input-field text-xs"
+                className="input-field pr-8 text-xs mt-1 truncate"
               >
-                <option value="">Select scenario B…</option>
+                <option value="">Choose second scenario…</option>
                 {scenarios.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} — {s.serviceModel}/{s.deploymentModel} ({formatINR(s.cheapestMonthlyCost)}/mo)
+                    {s.name} — {s.serviceModel} / {s.deploymentModel} ({formatINR(s.cheapestMonthlyCost)}/mo)
                   </option>
                 ))}
               </select>
             </label>
           </div>
 
-          {detailError && <ErrorBanner title="Failed to load selected scenarios" message={detailError} />}
-
-          {loadingDetails && <LoadingState label="Loading side-by-side comparison…" />}
-
-          {!loadingDetails && detailA && detailB && (
-            <section className="panel overflow-hidden">
-              <div className="panel-header">
-                <h2 className="text-sm font-semibold text-ink">Side-by-Side Comparison Matrix</h2>
-                <span className="text-[11px] text-ink-muted font-mono">Delta shows B − A</span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-line bg-canvas text-[11px] uppercase tracking-wider text-ink-muted">
-                      <th className="py-3 pl-5 pr-3 text-left font-medium w-[220px]">Metric</th>
-                      <th className="py-3 px-3 text-left font-medium">
-                        <Link to={`/scenario/${detailA.id}`} className="text-ink hover:text-accent underline-offset-2 hover:underline">
-                          A: {detailA.name}
-                        </Link>
-                      </th>
-                      <th className="py-3 px-3 text-left font-medium">
-                        <Link to={`/scenario/${detailB.id}`} className="text-ink hover:text-accent underline-offset-2 hover:underline">
-                          B: {detailB.name}
-                        </Link>
-                      </th>
-                      <th className="py-3 pl-3 pr-5 text-right font-medium">Delta (B − A)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line text-xs">
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Service / Deployment</td>
-                      <td className="py-2.5 px-3 font-medium text-ink">
-                        {detailA.serviceModel} · {detailA.deploymentModel}
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-ink">
-                        {detailB.serviceModel} · {detailB.deploymentModel}
-                      </td>
-                      <td className="py-2.5 pl-3 pr-5 text-right font-mono text-ink-muted">
-                        {detailA.serviceModel === detailB.serviceModel && detailA.deploymentModel === detailB.deploymentModel
-                          ? 'Same'
-                          : 'Changed'}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Users</td>
-                      <td className="py-2.5 px-3 font-mono tabular">{detailA.workload.users.toLocaleString('en-IN')}</td>
-                      <td className="py-2.5 px-3 font-mono tabular">{detailB.workload.users.toLocaleString('en-IN')}</td>
-                      <td className="py-2.5 pl-3 pr-5 text-right">
-                        <DeltaCell a={detailA.workload.users} b={detailB.workload.users} format={(v) => Math.round(v).toLocaleString('en-IN')} lowerIsBetter={false} />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Peak / Avg RPS</td>
-                      <td className="py-2.5 px-3 font-mono tabular">
-                        {detailA.results.trafficStats.peakRps} / {detailA.results.trafficStats.avgRps} req/s
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular">
-                        {detailB.results.trafficStats.peakRps} / {detailB.results.trafficStats.avgRps} req/s
-                      </td>
-                      <td className="py-2.5 pl-3 pr-5 text-right">
-                        <DeltaCell
-                          a={detailA.results.trafficStats.peakRps}
-                          b={detailB.results.trafficStats.peakRps}
-                          format={(v) => `${v.toFixed(1)} req/s`}
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Storage / Data Out</td>
-                      <td className="py-2.5 px-3 font-mono tabular">
-                        {detailA.workload.storageGb} GB / {detailA.workload.dataOutGb} GB
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular">
-                        {detailB.workload.storageGb} GB / {detailB.workload.dataOutGb} GB
-                      </td>
-                      <td className="py-2.5 pl-3 pr-5 text-right font-mono text-ink-muted">—</td>
-                    </tr>
-                    <tr className="bg-accent-subtle/40">
-                      <td className="py-3 pl-5 pr-3 font-semibold text-ink">Lowest Core Monthly Total</td>
-                      <td className="py-3 px-3 font-mono font-semibold tabular text-ink">
-                        {formatINR(detailA.cheapestMonthlyCost)}
-                        <div className="text-[10px] font-sans font-normal text-ink-muted">{detailA.recommendedOption}</div>
-                      </td>
-                      <td className="py-3 px-3 font-mono font-semibold tabular text-ink">
-                        {formatINR(detailB.cheapestMonthlyCost)}
-                        <div className="text-[10px] font-sans font-normal text-ink-muted">{detailB.recommendedOption}</div>
-                      </td>
-                      <td className="py-3 pl-3 pr-5 text-right">
-                        <DeltaCell a={detailA.cheapestMonthlyCost} b={detailB.cheapestMonthlyCost} format={formatINR} />
-                      </td>
-                    </tr>
-                    {detailA.results.costs.options.map((optA) => {
-                      const optB = detailB.results.costs.options.find((o) => o.id === optA.id);
-                      if (!optB) return null;
-                      return (
-                        <tr key={optA.id}>
-                          <td className="py-2.5 pl-5 pr-3 text-ink-secondary">{optA.label}</td>
-                          <td className="py-2.5 px-3 font-mono tabular">{formatINR(optA.totalCost)}</td>
-                          <td className="py-2.5 px-3 font-mono tabular">{formatINR(optB.totalCost)}</td>
-                          <td className="py-2.5 pl-3 pr-5 text-right">
-                            <DeltaCell a={optA.totalCost} b={optB.totalCost} format={formatINR} />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Over-provisioning waste</td>
-                      <td className="py-2.5 px-3 font-mono tabular">
-                        {formatPct(detailA.results.elasticity.primary.overProvisioningWastePct)}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular">
-                        {formatPct(detailB.results.elasticity.primary.overProvisioningWastePct)}
-                      </td>
-                      <td className="py-2.5 pl-3 pr-5 text-right">
-                        <DeltaCell
-                          a={detailA.results.elasticity.primary.overProvisioningWastePct}
-                          b={detailB.results.elasticity.primary.overProvisioningWastePct}
-                          format={formatPct}
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Money saved by scaling</td>
-                      <td className="py-2.5 px-3 font-mono tabular text-ok">
-                        {formatINR(detailA.results.elasticity.primary.moneySavedByScaling)}/mo
-                      </td>
-                      <td className="py-2.5 px-3 font-mono tabular text-ok">
-                        {formatINR(detailB.results.elasticity.primary.moneySavedByScaling)}/mo
-                      </td>
-                      <td className="py-2.5 pl-3 pr-5 text-right">
-                        <DeltaCell
-                          a={detailA.results.elasticity.primary.moneySavedByScaling}
-                          b={detailB.results.elasticity.primary.moneySavedByScaling}
-                          format={formatINR}
-                          lowerIsBetter={false}
-                        />
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">SLA breach hours</td>
-                      <td className={`py-2.5 px-3 font-mono tabular ${detailA.slaBreachCount > 0 ? 'text-breach' : 'text-ok'}`}>
-                        {detailA.slaBreachCount} hrs
-                      </td>
-                      <td className={`py-2.5 px-3 font-mono tabular ${detailB.slaBreachCount > 0 ? 'text-breach' : 'text-ok'}`}>
-                        {detailB.slaBreachCount} hrs
-                      </td>
-                      <td className="py-2.5 pl-3 pr-5 text-right">
-                        <DeltaCell a={detailA.slaBreachCount} b={detailB.slaBreachCount} format={(v) => `${v} hrs`} />
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
+          {detailError && (
+            <ErrorBanner title="Could not load the selected scenarios" message={detailError} />
           )}
 
-          {/* Full saved scenarios registry */}
+          {loadingDetails && <LoadingState label="Preparing your side-by-side comparison…" />}
+
+          {!loadingDetails && detailA && detailB && (
+            <>
+              {/* Plain-English key differences */}
+              <section className="panel p-5 bg-accent-subtle/35 border-accent-border/70 space-y-2.5">
+                <h2 className="text-sm font-semibold text-ink">
+                  Key differences: {detailA.name} vs {detailB.name}
+                </h2>
+                <ul className="space-y-1.5 text-xs text-ink-secondary leading-relaxed list-disc pl-5">
+                  {buildSummaryPoints(detailA, detailB).map((pt, idx) => (
+                    <li key={idx}>{pt}</li>
+                  ))}
+                </ul>
+              </section>
+
+              {/* Detailed comparison table */}
+              <section className="panel overflow-hidden">
+                <div className="panel-header flex-wrap">
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">Detailed comparison table</h2>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Difference column shows Second scenario minus First scenario. Green means lower cost or waste; amber means higher.
+                    </p>
+                  </div>
+                  <span className="sm:hidden text-[11px] font-medium text-accent">
+                    Scroll table →
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+                    <thead>
+                      <tr className="border-b border-line bg-canvas text-[11px] uppercase tracking-wider text-ink-muted">
+                        <th className="py-3 pl-5 pr-3 text-left font-medium min-w-[200px]">What we compared</th>
+                        <th className="py-3 px-3 text-left font-medium min-w-[160px]">
+                          <Link to={`/scenario/${detailA.id}`} className="text-ink hover:text-accent hover:underline">
+                            {detailA.name}
+                          </Link>
+                        </th>
+                        <th className="py-3 px-3 text-left font-medium min-w-[160px]">
+                          <Link to={`/scenario/${detailB.id}`} className="text-ink hover:text-accent hover:underline">
+                            {detailB.name}
+                          </Link>
+                        </th>
+                        <th className="py-3 pl-3 pr-5 text-right font-medium whitespace-nowrap">Difference</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line text-xs">
+                      <tr>
+                        <td className="py-3 pl-5 pr-3 text-ink-secondary font-medium">Recommended architecture</td>
+                        <td className="py-3 px-3 font-medium text-ink">
+                          {detailA.serviceModel} · {detailA.deploymentModel} Cloud
+                        </td>
+                        <td className="py-3 px-3 font-medium text-ink">
+                          {detailB.serviceModel} · {detailB.deploymentModel} Cloud
+                        </td>
+                        <td className="py-3 pl-3 pr-5 text-right font-mono text-ink-muted">
+                          {detailA.serviceModel === detailB.serviceModel && detailA.deploymentModel === detailB.deploymentModel
+                            ? 'Same'
+                            : 'Different'}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Active users</td>
+                        <td className="py-2.5 px-3 font-mono tabular">{detailA.workload.users.toLocaleString('en-IN')}</td>
+                        <td className="py-2.5 px-3 font-mono tabular">{detailB.workload.users.toLocaleString('en-IN')}</td>
+                        <td className="py-2.5 pl-3 pr-5 text-right">
+                          <DeltaCell a={detailA.workload.users} b={detailB.workload.users} format={(v) => Math.round(v).toLocaleString('en-IN')} semantic="neutral" />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Highest / average traffic</td>
+                        <td className="py-2.5 px-3 font-mono tabular">
+                          {detailA.results.trafficStats.peakRps} / {Math.round(detailA.results.trafficStats.avgRps)} req/s
+                        </td>
+                        <td className="py-2.5 px-3 font-mono tabular">
+                          {detailB.results.trafficStats.peakRps} / {Math.round(detailB.results.trafficStats.avgRps)} req/s
+                        </td>
+                        <td className="py-2.5 pl-3 pr-5 text-right">
+                          <DeltaCell
+                            a={detailA.results.trafficStats.peakRps}
+                            b={detailB.results.trafficStats.peakRps}
+                            format={(v) => `${v.toFixed(0)} req/s peak`}
+                            semantic="neutral"
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Storage / monthly transfer</td>
+                        <td className="py-2.5 px-3 font-mono tabular">
+                          {detailA.workload.storageGb} GB / {detailA.workload.dataOutGb} GB
+                        </td>
+                        <td className="py-2.5 px-3 font-mono tabular">
+                          {detailB.workload.storageGb} GB / {detailB.workload.dataOutGb} GB
+                        </td>
+                        <td className="py-2.5 pl-3 pr-5 text-right font-mono text-xs text-ink-secondary whitespace-nowrap">
+                          {detailA.workload.storageGb === detailB.workload.storageGb &&
+                          detailA.workload.dataOutGb === detailB.workload.dataOutGb ? (
+                            <span className="text-ink-muted">Same</span>
+                          ) : (
+                            `${detailB.workload.storageGb - detailA.workload.storageGb >= 0 ? '+' : '−'}${Math.abs(detailB.workload.storageGb - detailA.workload.storageGb)} / ${detailB.workload.dataOutGb - detailA.workload.dataOutGb >= 0 ? '+' : '−'}${Math.abs(detailB.workload.dataOutGb - detailA.workload.dataOutGb)} GB`
+                          )}
+                        </td>
+                      </tr>
+                      <tr className="bg-ok-subtle/40">
+                        <td className="py-3 pl-5 pr-3 font-semibold text-ink">Lowest monthly cost option</td>
+                        <td className="py-3 px-3 font-mono font-semibold tabular text-ink">
+                          {formatINR(detailA.cheapestMonthlyCost)}/mo
+                          <div className="text-[11px] font-sans font-normal text-ink-muted">{detailA.recommendedOption}</div>
+                        </td>
+                        <td className="py-3 px-3 font-mono font-semibold tabular text-ink">
+                          {formatINR(detailB.cheapestMonthlyCost)}/mo
+                          <div className="text-[11px] font-sans font-normal text-ink-muted">{detailB.recommendedOption}</div>
+                        </td>
+                        <td className="py-3 pl-3 pr-5 text-right">
+                          <DeltaCell a={detailA.cheapestMonthlyCost} b={detailB.cheapestMonthlyCost} format={formatINR} />
+                        </td>
+                      </tr>
+                      {detailA.results.costs.options.map((optA) => {
+                        const optB = detailB.results.costs.options.find((o) => o.id === optA.id);
+                        if (!optB) return null;
+                        return (
+                          <tr key={optA.id}>
+                            <td className="py-2.5 pl-5 pr-3 text-ink-secondary">{optA.label}</td>
+                            <td className="py-2.5 px-3 font-mono tabular">{formatINR(optA.totalCost)}/mo</td>
+                            <td className="py-2.5 px-3 font-mono tabular">{formatINR(optB.totalCost)}/mo</td>
+                            <td className="py-2.5 pl-3 pr-5 text-right">
+                              <DeltaCell a={optA.totalCost} b={optB.totalCost} format={formatINR} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      <tr>
+                        <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Idle waste if buying for peak</td>
+                        <td className="py-2.5 px-3 font-mono tabular">
+                          {formatPct(detailA.results.elasticity.primary.overProvisioningWastePct)}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono tabular">
+                          {formatPct(detailB.results.elasticity.primary.overProvisioningWastePct)}
+                        </td>
+                        <td className="py-2.5 pl-3 pr-5 text-right">
+                          <DeltaCell
+                            a={detailA.results.elasticity.primary.overProvisioningWastePct}
+                            b={detailB.results.elasticity.primary.overProvisioningWastePct}
+                            format={formatPct}
+                          />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2.5 pl-5 pr-3 text-ink-secondary font-medium">Shortfall hours (1h delay)</td>
+                        <td className={`py-2.5 px-3 font-mono tabular ${detailA.slaBreachCount > 0 ? 'text-breach' : 'text-ok'}`}>
+                          {detailA.slaBreachCount} hrs
+                        </td>
+                        <td className={`py-2.5 px-3 font-mono tabular ${detailB.slaBreachCount > 0 ? 'text-breach' : 'text-ok'}`}>
+                          {detailB.slaBreachCount} hrs
+                        </td>
+                        <td className="py-2.5 pl-3 pr-5 text-right">
+                          <DeltaCell a={detailA.slaBreachCount} b={detailB.slaBreachCount} format={(v) => `${v} hrs`} />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Full list of saved scenarios */}
           <section className="panel overflow-hidden">
-            <div className="panel-header">
-              <h2 className="text-sm font-semibold text-ink">
-                Saved Scenarios ({scenarios.length})
-              </h2>
-              <span className="text-[11px] text-ink-muted">Stored in Neon PostgreSQL</span>
+            <div className="panel-header flex-wrap">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">
+                  All saved scenarios ({scenarios.length})
+                </h2>
+                <p className="text-xs text-ink-muted mt-0.5">
+                  Click any scenario name to open its full report and shareable link.
+                </p>
+              </div>
+              <span className="text-[11px] text-ink-muted shrink-0">Stored in Neon PostgreSQL</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-line bg-canvas text-[11px] uppercase tracking-wider text-ink-muted">
-                    <th className="py-2.5 pl-5 pr-3 text-left font-medium">Scenario</th>
-                    <th className="py-2.5 px-3 text-left font-medium">Verdict</th>
-                    <th className="py-2.5 px-3 text-right font-medium">Peak RPS</th>
-                    <th className="py-2.5 px-3 text-right font-medium">Lowest / mo</th>
-                    <th className="py-2.5 px-3 text-right font-medium">Breaches</th>
-                    <th className="py-2.5 px-3 text-left font-medium">Saved</th>
-                    <th className="py-2.5 pl-3 pr-5 text-right font-medium">Actions</th>
+                    <th className="py-2.5 pl-5 pr-3 text-left font-medium min-w-[200px]">Scenario</th>
+                    <th className="py-2.5 px-3 text-left font-medium">Recommendation</th>
+                    <th className="py-2.5 px-3 text-right font-medium whitespace-nowrap">Peak traffic</th>
+                    <th className="py-2.5 px-3 text-right font-medium whitespace-nowrap">Lowest / mo</th>
+                    <th className="py-2.5 px-3 text-right font-medium whitespace-nowrap">Shortfall hrs</th>
+                    <th className="py-2.5 px-3 text-left font-medium whitespace-nowrap">Saved on</th>
+                    <th className="py-2.5 pl-3 pr-5 text-right font-medium">Remove</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -377,13 +457,11 @@ export default function ComparePage() {
                         </Link>
                         <div className="font-mono text-[10px] text-ink-muted">/scenario/{s.id}</div>
                       </td>
-                      <td className="py-2.5 px-3">
-                        <span className="badge badge-neutral">
-                          {s.serviceModel} · {s.deploymentModel}
-                        </span>
+                      <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
+                        {s.serviceModel} · {s.deploymentModel} Cloud
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular">{s.peakRps} req/s</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-medium tabular">
+                      <td className="py-2.5 px-3 text-right font-mono tabular whitespace-nowrap">{s.peakRps} req/s</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-medium tabular whitespace-nowrap">
                         {formatINR(s.cheapestMonthlyCost)}
                       </td>
                       <td className={`py-2.5 px-3 text-right font-mono tabular ${s.slaBreachCount > 0 ? 'text-breach' : 'text-ok'}`}>
@@ -396,9 +474,9 @@ export default function ComparePage() {
                         <button
                           type="button"
                           onClick={() => handleDelete(s.id, s.name)}
-                          className="inline-flex items-center justify-center rounded p-1 text-ink-muted hover:text-breach hover:bg-breach-subtle transition-colors"
-                          title={`Delete ${s.name}`}
-                          aria-label={`Delete ${s.name}`}
+                          className="inline-flex items-center justify-center rounded p-1.5 text-ink-muted hover:text-breach hover:bg-breach-subtle transition-colors"
+                          title={`Remove ${s.name}`}
+                          aria-label={`Remove ${s.name}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

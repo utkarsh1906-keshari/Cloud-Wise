@@ -12,7 +12,7 @@ export default function SaveScenarioModal({ isOpen, onClose, onSave, isSaving, s
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      setLocalError('Please enter a scenario name (at least 2 characters).');
+      setLocalError('Please give this estimate a short name (at least 2 characters).');
       return;
     }
     setLocalError('');
@@ -34,17 +34,17 @@ export default function SaveScenarioModal({ isOpen, onClose, onSave, isSaving, s
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <div>
             <h2 id="save-scenario-title" className="text-sm font-semibold text-ink">
-              Save Scenario
+              Save this estimate & get a shareable link
             </h2>
             <p className="text-xs text-ink-muted mt-0.5">
-              Persists to Neon PostgreSQL and creates a shareable URL.
+              We save your answers and calculated report so you can reopen or compare it later.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md p-1 text-ink-muted hover:bg-subtle hover:text-ink"
-            aria-label="Close modal"
+            aria-label="Close save dialog"
           >
             <X className="h-4 w-4" />
           </button>
@@ -53,15 +53,16 @@ export default function SaveScenarioModal({ isOpen, onClose, onSave, isSaving, s
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
             <label htmlFor="scenario-name" className="block text-xs font-medium text-ink mb-1">
-              Scenario name
+              Give this scenario a clear name
             </label>
             <input
               id="scenario-name"
+              name="scenarioName"
               type="text"
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. ABES ERP Exam Week Peak"
+              placeholder="e.g. College ERP — Exam Result Week"
               className="input-field"
               autoFocus
             />
@@ -69,15 +70,16 @@ export default function SaveScenarioModal({ isOpen, onClose, onSave, isSaving, s
 
           <div>
             <label htmlFor="scenario-desc" className="block text-xs font-medium text-ink mb-1">
-              Notes <span className="text-ink-muted font-normal">(optional)</span>
+              Notes for your future self <span className="text-ink-muted font-normal">(optional)</span>
             </label>
             <textarea
               id="scenario-desc"
+              name="scenarioDescription"
               rows={3}
               maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Context about traffic assumptions, release window, or campus constraints."
+              placeholder="Why you tested these numbers (e.g. expected festival sale or exam rush)."
               className="input-field resize-none"
             />
           </div>
@@ -89,19 +91,19 @@ export default function SaveScenarioModal({ isOpen, onClose, onSave, isSaving, s
           )}
 
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="btn-secondary">
+            <button type="button" onClick={onClose} className="btn-secondary text-xs">
               Cancel
             </button>
-            <button type="submit" disabled={isSaving} className="btn-accent">
+            <button type="submit" disabled={isSaving} className="btn-accent text-xs">
               {isSaving ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving…
+                  Saving & creating link…
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4" />
-                  Save to Database
+                  Save & open shareable link
                 </>
               )}
             </button>

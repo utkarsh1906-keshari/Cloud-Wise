@@ -1,3 +1,5 @@
+import { extractSafeErrorCode, sanitizeErrorMessage } from '../db/pool.js';
+
 export function notFoundHandler(req, res) {
   res.status(404).json({
     error: `Route not found: ${req.method} ${req.originalUrl}`,
@@ -12,9 +14,19 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
-  console.error('[api] Unhandled error:', err?.message || err);
   const statusCode = Number.isInteger(err?.statusCode) ? err.statusCode : 500;
+  const errorCode = statusCode === 500 ? extractSafeErrorCode(err) : null;
+
+  console.error('[api] Unhandled error:', errorCode || statusCode, sanitizeErrorMessage(err));
+
+  if (statusCode === 500) {
+    return res.status(500).json({
+      error: 'Internal server error.',
+      error_code: errorCode,
+    });
+  }
+
   return res.status(statusCode).json({
-    error: statusCode === 500 ? 'Internal server error.' : err.message,
+    error: err.message,
   });
 }

@@ -40,27 +40,27 @@ export default function ScenarioPage() {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
-      setToast({ message: 'Shareable scenario URL copied to clipboard.', tone: 'ok' });
+      setToast({ message: 'Shareable link copied. Anyone with this URL can view this report.', tone: 'ok' });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setToast({ message: 'Could not copy automatically. Copy the URL from your address bar.', tone: 'error' });
+      setToast({ message: 'Could not copy automatically. Copy the link from your browser address bar.', tone: 'error' });
     }
   };
 
   if (loading) {
-    return <LoadingState label={`Loading saved scenario ${id} from PostgreSQL…`} />;
+    return <LoadingState label="Opening your saved scenario…" />;
   }
 
   if (error || !scenario) {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto max-w-[900px] space-y-4">
         <Link to="/" className="btn-ghost text-xs">
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Advisor
         </Link>
         <ErrorBanner
-          title="Unable to load scenario"
-          message={error || 'Scenario was not found.'}
+          title="Could not open this saved scenario"
+          message={error || 'This scenario link may be incorrect or was deleted.'}
           onRetry={load}
         />
       </div>
@@ -70,44 +70,40 @@ export default function ScenarioPage() {
   const { results, workload } = scenario;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1160px] space-y-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-1">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <Link to="/" className="text-xs font-medium text-ink-muted hover:text-ink inline-flex items-center gap-1">
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <Link to="/" className="font-medium hover:text-ink inline-flex items-center gap-1">
               <ArrowLeft className="h-3 w-3" />
               Advisor
             </Link>
-            <span className="text-ink-muted text-xs">/</span>
-            <span className="font-mono text-xs text-ink-secondary">scenario/{scenario.id}</span>
+            <span>/</span>
+            <span>Saved scenario</span>
+            <span className="font-mono text-ink-secondary">#{scenario.id}</span>
           </div>
-          <h1 className="text-xl font-semibold tracking-tight text-ink">{scenario.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{scenario.name}</h1>
           {scenario.description && (
-            <p className="text-xs text-ink-secondary max-w-2xl leading-relaxed">{scenario.description}</p>
+            <p className="text-sm text-ink-secondary max-w-2xl leading-relaxed">{scenario.description}</p>
           )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-ink-muted pt-0.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted pt-0.5">
             <span>Saved {formatDateTime(scenario.createdAt)}</span>
-            <span>·</span>
             <span>{workload.users.toLocaleString('en-IN')} users</span>
-            <span>·</span>
             <span>{workload.storageGb} GB storage</span>
-            <span>·</span>
-            <span>{workload.dataOutGb} GB egress</span>
-            <span>·</span>
-            <span>OS control: {workload.osControlRequired ? 'Yes' : 'No'}</span>
-            <span>·</span>
-            <span>On campus: {workload.dataOnCampus ? 'Yes' : 'No'}</span>
+            <span>{workload.dataOutGb} GB monthly transfer</span>
+            <span>OS control: {workload.osControlRequired ? 'Needed' : 'Not needed'}</span>
+            <span>Data on campus: {workload.dataOnCampus ? 'Yes' : 'No'}</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button type="button" onClick={handleCopyLink} className="btn-secondary text-xs py-2">
             {copied ? <Check className="h-3.5 w-3.5 text-ok" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied URL' : 'Copy Share Link'}
+            {copied ? 'Link copied' : 'Copy shareable link'}
           </button>
           <Link to={`/compare?a=${scenario.id}`} className="btn-secondary text-xs py-2">
             <GitCompareArrows className="h-3.5 w-3.5" />
-            Compare With…
+            Compare with another
           </Link>
           <button
             type="button"
@@ -121,13 +117,16 @@ export default function ScenarioPage() {
             className="btn-primary text-xs py-2"
           >
             <FileDown className="h-3.5 w-3.5" />
-            Export PDF
+            Download PDF report
           </button>
         </div>
       </div>
 
       <RecommendationPanel result={results} />
-      <CostComparisonTable costs={results.costs} />
+      <CostComparisonTable
+        costs={results.costs}
+        recommendedServiceModel={results.recommendation.serviceModel}
+      />
       <ElasticityPanel
         elasticity={results.elasticity}
         systemParameters={results.systemParameters}

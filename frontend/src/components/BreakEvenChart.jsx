@@ -13,26 +13,27 @@ import { formatINR, formatINRCompact } from '../lib/format.js';
 
 export default function BreakEvenChart({ breakEven }) {
   return (
-    <section className="panel overflow-hidden" aria-label="On-premise break-even analysis">
+    <section className="panel overflow-hidden" aria-label="Owning versus renting break-even analysis">
       <div className="panel-header flex-wrap">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-ink">On-Premise vs Cloud Break-Even</h2>
-            <span className="badge badge-neutral text-[10px]">Bonus</span>
-          </div>
-          <p className="text-[11px] text-ink-muted mt-0.5">{breakEven.summary}</p>
+        <div className="space-y-0.5 max-w-2xl">
+          <h2 className="text-base font-semibold text-ink">
+            When does buying your own server become cheaper than renting?
+          </h2>
+          <p className="text-xs text-ink-secondary leading-relaxed">
+            {breakEven.summary}
+          </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-mono">
+        <div className="text-xs font-mono shrink-0">
           {breakEven.breaksEvenWithinHorizon ? (
             <span className="badge badge-ok">
               Break-even: Month {breakEven.breakEvenMonth}
             </span>
           ) : (
-            <span className="badge badge-warn">
+            <span className="badge badge-neutral">
               {breakEven.theoreticalBreakEvenMonth
                 ? `Est. Month ${breakEven.theoreticalBreakEvenMonth}`
-                : 'No break-even'}
+                : 'Cloud stays cheaper'}
             </span>
           )}
         </div>
@@ -40,28 +41,31 @@ export default function BreakEvenChart({ breakEven }) {
 
       <div className="p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-md border border-line bg-canvas p-3">
-            <div className="text-ink-muted">Upfront CapEx ({breakEven.onPremiseServers} server{breakEven.onPremiseServers > 1 ? 's' : ''})</div>
+          <div className="rounded-md border border-line bg-canvas p-3.5">
+            <div className="text-ink-muted">
+              One-time hardware purchase ({breakEven.onPremiseServers} server{breakEven.onPremiseServers > 1 ? 's' : ''})
+            </div>
             <div className="font-mono font-semibold tabular text-ink text-sm mt-0.5">
               {formatINR(breakEven.onPremiseUpfrontCapex)}
             </div>
+            <div className="text-[11px] text-ink-muted mt-0.5">Paid upfront on day 1</div>
           </div>
-          <div className="rounded-md border border-line bg-canvas p-3">
-            <div className="text-ink-muted">On-Prem monthly running</div>
+          <div className="rounded-md border border-line bg-canvas p-3.5">
+            <div className="text-ink-muted">Monthly running cost (owned)</div>
             <div className="font-mono font-semibold tabular text-ink text-sm mt-0.5">
               {formatINR(breakEven.onPremiseMonthlyRunning)}/mo
             </div>
-            <div className="text-[10px] text-ink-muted mt-0.5">Power, upkeep, storage & transfer</div>
+            <div className="text-[11px] text-ink-muted mt-0.5">Electricity, upkeep, storage & transfer</div>
           </div>
-          <div className="rounded-md border border-line bg-canvas p-3">
-            <div className="text-ink-muted">{breakEven.comparedCloudOptionLabel}</div>
+          <div className="rounded-md border border-line bg-canvas p-3.5">
+            <div className="text-ink-muted">Lowest cloud rent ({breakEven.comparedCloudOptionLabel})</div>
             <div className="font-mono font-semibold tabular text-accent text-sm mt-0.5">
               {formatINR(breakEven.comparedCloudMonthlyTotal)}/mo
             </div>
-            <div className="text-[10px] text-ink-muted mt-0.5">
+            <div className="text-[11px] text-ink-muted mt-0.5">
               {breakEven.monthlyOperatingAdvantage > 0
-                ? `Saves ${formatINR(breakEven.monthlyOperatingAdvantage)}/mo after CapEx`
-                : 'Cheaper every month than upkeep'}
+                ? `Owning saves ${formatINR(breakEven.monthlyOperatingAdvantage)}/mo after purchase`
+                : 'Cloud stays cheaper every month'}
             </div>
           </div>
         </div>
@@ -93,7 +97,7 @@ export default function BreakEvenChart({ breakEven }) {
                   fontFamily: 'JetBrains Mono',
                 }}
                 formatter={(value, name) => [formatINR(Number(value)), name]}
-                labelFormatter={(label) => `Cumulative spend at ${label}`}
+                labelFormatter={(label) => `Total spent by ${label.replace('M', 'Month ')}`}
               />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
               {breakEven.breakEvenMonth && (
@@ -126,7 +130,7 @@ export default function BreakEvenChart({ breakEven }) {
               <Line
                 type="monotone"
                 dataKey="onPremCumulative"
-                name="On-Premise (CapEx + Running)"
+                name="Buying servers (purchase + running)"
                 stroke="#18181B"
                 strokeWidth={2}
                 dot={false}
@@ -135,7 +139,7 @@ export default function BreakEvenChart({ breakEven }) {
               <Line
                 type="monotone"
                 dataKey="cloudCumulative"
-                name={`Cheapest Cloud (${breakEven.comparedCloudOptionLabel})`}
+                name={`Renting cheapest cloud (${breakEven.comparedCloudOptionLabel})`}
                 stroke="#0F766E"
                 strokeWidth={2}
                 dot={false}
@@ -145,7 +149,7 @@ export default function BreakEvenChart({ breakEven }) {
                 <Line
                   type="monotone"
                   dataKey="onDemandCumulative"
-                  name="On-Demand IaaS"
+                  name="Renting On-Demand IaaS"
                   stroke="#94A3B8"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"

@@ -13,14 +13,14 @@ let initPromise = null;
 
 const SAFE_ERROR_CODE_PATTERN = /^[A-Z0-9_]{2,40}$/;
 
-function sanitizeErrorMessage(err) {
+export function sanitizeErrorMessage(err) {
   return String(err?.message || err || 'Unknown error')
     .replace(/postgres(?:ql)?:\/\/\S+/gi, '[DATABASE_URL]')
     .replace(/\b[a-z]{3}_[a-zA-Z0-9]{10,}\b/g, '[REDACTED]')
     .replace(/ep-[a-zA-Z0-9.-]+/g, '[DB_HOST]');
 }
 
-function extractSafeErrorCode(err) {
+export function extractSafeErrorCode(err) {
   const code = err?.code;
   if (typeof code === 'string' && SAFE_ERROR_CODE_PATTERN.test(code)) {
     return code;
