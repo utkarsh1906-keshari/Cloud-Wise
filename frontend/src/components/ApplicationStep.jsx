@@ -1,41 +1,43 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, DownloadCloud, HardDrive, Users } from 'lucide-react';
 import { APP_TYPE_PRESETS, QUICK_TECHNICAL_PRESETS } from '../lib/explanations.js';
+import { AppIllustration, RequirementMiniDiagram } from './visuals/AppIllustrations.jsx';
+import InfoTip from './visuals/InfoTip.jsx';
+import SliderField from './visuals/SliderField.jsx';
 
-function RequirementOption({ id, name, question, helper, impactNote, checked, onChange }) {
-  return (
-    <label
-      htmlFor={id}
-      className={`flex items-start justify-between gap-4 rounded-md border p-4 cursor-pointer transition-colors ${
-        checked
-          ? 'border-accent/50 bg-accent-subtle/40'
-          : 'border-line bg-surface hover:border-line-strong'
-      }`}
-    >
-      <div className="space-y-1">
-        <div className="text-sm font-medium text-ink">{question}</div>
-        <p className="text-xs text-ink-secondary leading-relaxed">{helper}</p>
-        <p className="text-[11px] text-ink-muted">{impactNote}</p>
-      </div>
-      <div className="relative shrink-0 mt-0.5 flex items-center gap-2">
-        <span className="text-xs font-medium text-ink-secondary w-6 text-right">
-          {checked ? 'Yes' : 'No'}
-        </span>
-        <div className="relative">
-          <input
-            id={id}
-            name={name}
-            type="checkbox"
-            checked={checked}
-            onChange={(e) => onChange(e.target.checked)}
-            className="peer sr-only"
-          />
-          <div className="h-5 w-9 rounded-full bg-zinc-200 transition-colors peer-checked:bg-accent" />
-          <div className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
-        </div>
-      </div>
-    </label>
-  );
-}
+const REQUIREMENT_TILES = [
+  {
+    key: 'osControlRequired',
+    id: 'os-control-toggle',
+    kind: 'os',
+    title: 'OS-level control',
+    outcome: '→ IaaS',
+    tip: 'Only turn on if you need root SSH, custom Linux drivers, or bespoke system packages.',
+  },
+  {
+    key: 'dataOnCampus',
+    id: 'on-campus-toggle',
+    kind: 'campus',
+    title: 'Data stays on campus',
+    outcome: '→ Private / Hybrid',
+    tip: 'Turn on for institutional records that cannot live solely on a public cloud provider.',
+  },
+  {
+    key: 'sharedCommunity',
+    id: 'community-toggle',
+    kind: 'community',
+    title: 'Shared with partner colleges',
+    outcome: '→ Community',
+    tip: 'Optional: select for a joint academic or consortium system shared across institutions.',
+  },
+];
+
+const SHORT_LABELS = {
+  'college-erp': 'College ERP',
+  ecommerce: 'E-commerce',
+  'food-delivery': 'Food Delivery',
+  'small-business': 'Business App',
+  custom: 'Custom',
+};
 
 export default function ApplicationStep({
   form,
@@ -46,17 +48,6 @@ export default function ApplicationStep({
   errors = {},
   onContinue,
 }) {
-  const handleNumberInput = (key, raw) => {
-    if (raw === '') {
-      onUpdateField(key, '');
-      return;
-    }
-    const parsed = Number(raw);
-    onUpdateField(key, Number.isNaN(parsed) ? raw : parsed);
-  };
-
-  const activePreset = APP_TYPE_PRESETS.find((p) => p.id === activeAppTypeId);
-
   return (
     <form
       onSubmit={(e) => {
@@ -66,47 +57,44 @@ export default function ApplicationStep({
       className="space-y-6"
       noValidate
     >
-      {/* Question 1: What are you planning to host? */}
-      <section className="panel p-5 sm:p-6 space-y-4">
-        <div className="space-y-1">
+      {/* Visual Application-Type Cards */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-semibold tracking-tight text-ink">
-            What are you planning to host?
+            Pick a workload type
           </h2>
-          <p className="text-xs text-ink-secondary leading-relaxed">
-            Pick the closest example to pre-fill realistic starting numbers. Choosing a different example updates the defaults below — you can customize every answer afterward.
-          </p>
+          <span className="text-xs text-ink-muted">
+            Pre-fills typical numbers — adjust freely below
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {APP_TYPE_PRESETS.map((preset) => {
             const selected = preset.id === activeAppTypeId;
+            const spanClass = preset.id === 'custom' ? 'col-span-2 sm:col-span-1 flex-row sm:flex-col justify-center' : 'flex-col';
             return (
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={selected}
                 onClick={() => onSelectAppType(preset)}
-                className={`rounded-md border p-3.5 text-left transition-colors ${
+                className={`group rounded-lg border p-3.5 text-center flex items-center gap-2 transition-all ${spanClass} ${
                   selected
                     ? 'border-accent bg-accent-subtle/60 ring-1 ring-accent/25'
                     : 'border-line bg-surface hover:border-line-strong hover:bg-canvas'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-ink">{preset.label}</span>
-                  {selected && (
-                    <span className="h-2 w-2 rounded-full bg-accent shrink-0" aria-hidden="true" />
-                  )}
-                </div>
-                <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
-                  {preset.description}
-                </p>
+                <AppIllustration id={preset.id} active={selected} className="w-20 h-14" />
+                <span className={`text-xs font-semibold leading-tight ${selected ? 'text-accent' : 'text-ink'}`}>
+                  {SHORT_LABELS[preset.id] || preset.label}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-[11px] text-ink-muted">
-          <span>Or load a specialized scenario:</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted pt-0.5">
+          <span>Quick rule demos:</span>
           {QUICK_TECHNICAL_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -118,176 +106,113 @@ export default function ApplicationStep({
             </button>
           ))}
         </div>
-
-        {activePreset && (
-          <p className="text-xs text-ink-muted border-t border-line pt-3">
-            Pre-filled sensible defaults for <span className="font-medium text-ink-secondary">{activePreset.label}</span>. Feel free to change any number below to match your project.
-          </p>
-        )}
       </section>
 
-      {/* Questions 2–4: Users, Storage, Monthly data transfer */}
-      <section className="panel p-5 sm:p-6 space-y-5">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold tracking-tight text-ink">
-            Tell us about your application size
-          </h2>
-          <p className="text-xs text-ink-secondary leading-relaxed">
-            These three numbers help us estimate monthly server capacity, file storage fees, and download bandwidth costs.
-          </p>
+      {/* Visual Sliders + Precise Numeric Inputs */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <SliderField
+          id="users-input"
+          name="users"
+          icon={Users}
+          label="Active users"
+          unit="users"
+          rateChip="SaaS: ₹150/user"
+          tip="Total students, customers, or team members using the app. Used to price per-user SaaS."
+          value={form.users}
+          min={1}
+          stops={[1, 25, 100, 500, 2000]}
+          error={errors.users}
+          onChange={(val) => onUpdateField('users', val)}
+        />
+
+        <SliderField
+          id="storage-input"
+          name="storageGb"
+          icon={HardDrive}
+          label="Storage"
+          unit="GB"
+          rateChip="₹2 / GB-mo"
+          tip="Databases, uploaded files, photos, and backups stored each month."
+          value={form.storageGb}
+          min={0}
+          stops={[0, 50, 250, 1000, 5000]}
+          error={errors.storageGb}
+          onChange={(val) => onUpdateField('storageGb', val)}
+        />
+
+        <SliderField
+          id="transfer-input"
+          name="dataOutGb"
+          icon={DownloadCloud}
+          label="Monthly transfer"
+          unit="GB / mo"
+          rateChip="₹5 / GB"
+          tip="Data downloaded from your servers by users (pages, images, API responses)."
+          value={form.dataOutGb}
+          min={0}
+          stops={[0, 50, 250, 1000, 5000]}
+          error={errors.dataOutGb}
+          onChange={(val) => onUpdateField('dataOutGb', val)}
+        />
+      </section>
+
+      {/* Visual Yes/No Requirement Tiles */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold text-ink">Special hosting requirements</h2>
+          <span className="text-[11px] text-ink-muted">Click to toggle Yes / No</span>
         </div>
 
-        <div className="space-y-5">
-          {/* Active users */}
-          <div>
-            <label htmlFor="users-input" className="block text-sm font-medium text-ink">
-              How many users do you expect to use your application?
-            </label>
-            <p className="text-xs text-ink-secondary mt-0.5 mb-2">
-              Total active people (students, customers, or team members). Used to compare per-user SaaS subscriptions against running servers.
-            </p>
-            <div className="flex items-center max-w-xs gap-2">
-              <input
-                id="users-input"
-                name="users"
-                type="number"
-                min="1"
-                step="1"
-                value={form.users}
-                aria-invalid={Boolean(errors.users)}
-                aria-describedby="users-help"
-                onWheel={(e) => e.currentTarget.blur()}
-                onChange={(e) => handleNumberInput('users', e.target.value)}
-                className={`input-field font-mono tabular ${errors.users ? 'input-field-error' : ''}`}
-                placeholder="e.g. 450"
-              />
-              <span className="text-xs text-ink-muted shrink-0">users</span>
-            </div>
-            <p id="users-help" className="text-[11px] text-ink-muted mt-1">
-              Example: 15 for a small startup team, 450 for a college portal.
-            </p>
-            {errors.users && <p className="mt-1 text-xs text-breach font-medium">{errors.users}</p>}
-          </div>
-
-          <hr className="border-line" />
-
-          {/* Storage */}
-          <div>
-            <label htmlFor="storage-input" className="block text-sm font-medium text-ink">
-              How much data do you need to store?
-            </label>
-            <p className="text-xs text-ink-secondary mt-0.5 mb-2">
-              Database records, uploaded images, PDFs, documents, and backups kept on disk. Billed at ₹2 per GB each month on ABES Cloud.
-            </p>
-            <div className="flex items-center max-w-xs gap-2">
-              <input
-                id="storage-input"
-                name="storageGb"
-                type="number"
-                min="0"
-                step="1"
-                value={form.storageGb}
-                aria-invalid={Boolean(errors.storageGb)}
-                aria-describedby="storage-help"
-                onWheel={(e) => e.currentTarget.blur()}
-                onChange={(e) => handleNumberInput('storageGb', e.target.value)}
-                className={`input-field font-mono tabular ${errors.storageGb ? 'input-field-error' : ''}`}
-                placeholder="e.g. 250"
-              />
-              <span className="text-xs text-ink-muted shrink-0">GB</span>
-            </div>
-            <p id="storage-help" className="text-[11px] text-ink-muted mt-1">
-              Example: 40 GB for a lightweight tool, 250–500 GB for files and records.
-            </p>
-            {errors.storageGb && <p className="mt-1 text-xs text-breach font-medium">{errors.storageGb}</p>}
-          </div>
-
-          <hr className="border-line" />
-
-          {/* Monthly data transfer */}
-          <div>
-            <label htmlFor="transfer-input" className="block text-sm font-medium text-ink">
-              How much data will users download from your application each month?
-            </label>
-            <p className="text-xs text-ink-secondary mt-0.5 mb-2">
-              Every web page, image, report, or API response sent from your servers to users’ browsers. Billed at ₹5 per GB each month.
-            </p>
-            <div className="flex items-center max-w-xs gap-2">
-              <input
-                id="transfer-input"
-                name="dataOutGb"
-                type="number"
-                min="0"
-                step="1"
-                value={form.dataOutGb}
-                aria-invalid={Boolean(errors.dataOutGb)}
-                aria-describedby="transfer-help"
-                onWheel={(e) => e.currentTarget.blur()}
-                onChange={(e) => handleNumberInput('dataOutGb', e.target.value)}
-                className={`input-field font-mono tabular ${errors.dataOutGb ? 'input-field-error' : ''}`}
-                placeholder="e.g. 180"
-              />
-              <span className="text-xs text-ink-muted shrink-0">GB / month</span>
-            </div>
-            <p id="transfer-help" className="text-[11px] text-ink-muted mt-1">
-              Example: 25 GB for light text dashboards, 500+ GB for image-heavy stores or delivery apps.
-            </p>
-            {errors.dataOutGb && <p className="mt-1 text-xs text-breach font-medium">{errors.dataOutGb}</p>}
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {REQUIREMENT_TILES.map((tile) => {
+            const active = Boolean(form[tile.key]);
+            return (
+              <label
+                key={tile.id}
+                htmlFor={tile.id}
+                className={`rounded-lg border p-3.5 flex items-center gap-3 cursor-pointer transition-colors ${
+                  active
+                    ? 'border-accent bg-accent-subtle/50 ring-1 ring-accent/20'
+                    : 'border-line bg-surface hover:border-line-strong'
+                }`}
+              >
+                <input
+                  id={tile.id}
+                  name={tile.key}
+                  type="checkbox"
+                  checked={active}
+                  onChange={(e) => onUpdateField(tile.key, e.target.checked)}
+                  className="sr-only"
+                />
+                <RequirementMiniDiagram kind={tile.kind} active={active} />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs font-semibold text-ink truncate">{tile.title}</span>
+                    <InfoTip text={tile.tip} label={`About ${tile.title}`} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-ink-muted">{tile.outcome}</span>
+                    <span
+                      className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded border ${
+                        active
+                          ? 'bg-accent text-white border-accent'
+                          : 'bg-subtle text-ink-muted border-line'
+                      }`}
+                    >
+                      {active ? 'Yes' : 'No'}
+                    </span>
+                  </div>
+                </div>
+              </label>
+            );
+          })}
         </div>
       </section>
 
-      {/* Special hosting & privacy needs */}
-      <section className="panel p-5 sm:p-6 space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold tracking-tight text-ink">
-            Special control or privacy requirements
-          </h2>
-          <p className="text-xs text-ink-secondary leading-relaxed">
-            Your chosen example may pre-select an option below. Leave unsure items set to No — most startups and student projects do not need them.
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          <RequirementOption
-            id="os-control-toggle"
-            name="osControlRequired"
-            question="Do you need full control over the server’s operating system?"
-            helper="Only turn this on if you must install custom Linux software, change system settings, or connect with root SSH access."
-            impactNote="If Yes: CloudWise recommends IaaS (full virtual servers) instead of managed platforms."
-            checked={Boolean(form.osControlRequired)}
-            onChange={(val) => onUpdateField('osControlRequired', val)}
-          />
-
-          <RequirementOption
-            id="on-campus-toggle"
-            name="dataOnCampus"
-            question="Must your data stay on campus servers?"
-            helper="Turn this on for confidential institutional records (such as official student data) that cannot be stored exclusively on a public cloud."
-            impactNote="If Yes: CloudWise recommends Private Cloud (steady load) or Hybrid Cloud (spiky load)."
-            checked={Boolean(form.dataOnCampus)}
-            onChange={(val) => onUpdateField('dataOnCampus', val)}
-          />
-
-          <RequirementOption
-            id="community-toggle"
-            name="sharedCommunity"
-            question="Is this application shared with partner colleges or organizations?"
-            helper="Optional: turn this on for a joint system operated with partner institutions that follow the same security rules."
-            impactNote="If Yes (and not locked to campus only): CloudWise recommends Community Cloud."
-            checked={Boolean(form.sharedCommunity)}
-            onChange={(val) => onUpdateField('sharedCommunity', val)}
-          />
-        </div>
-      </section>
-
-      {/* Step 1 Next Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <p className="text-xs text-ink-muted">
-          Next: pick how busy your application gets during a normal 24-hour day.
-        </p>
-        <button type="submit" className="btn-primary py-2.5 px-5 shrink-0">
-          Continue to daily traffic
+      {/* Primary Action */}
+      <div className="flex items-center justify-end pt-1">
+        <button type="submit" className="btn-primary py-2.5 px-5">
+          Shape daily traffic
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

@@ -9,6 +9,8 @@ import CostComparisonTable from '../components/CostComparisonTable.jsx';
 import ElasticityPanel from '../components/ElasticityPanel.jsx';
 import BreakEvenChart from '../components/BreakEvenChart.jsx';
 import MixedPlanCard from '../components/MixedPlanCard.jsx';
+import ResultsKpiStrip from '../components/visuals/ResultsKpiStrip.jsx';
+import TrafficOverviewChart from '../components/visuals/TrafficOverviewChart.jsx';
 import { ErrorBanner, LoadingState, Toast } from '../components/StateFeedback.jsx';
 
 export default function ScenarioPage() {
@@ -122,10 +124,15 @@ export default function ScenarioPage() {
         </div>
       </div>
 
+      <ResultsKpiStrip result={results} />
       <RecommendationPanel result={results} />
       <CostComparisonTable
         costs={results.costs}
         recommendedServiceModel={results.recommendation.serviceModel}
+      />
+      <TrafficOverviewChart
+        workload={results.workload}
+        trafficStats={results.trafficStats}
       />
       <ElasticityPanel
         elasticity={results.elasticity}
