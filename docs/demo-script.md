@@ -11,7 +11,7 @@ Target duration: **2 min 30 sec – 2 min 55 sec** (unlisted YouTube or Google D
 - Show the default **College ERP** workload (450 users, 250 GB storage, 180 GB egress, data on campus enabled).
 - Point to the deterministic verdict strip (**PaaS · Hybrid Cloud**) and explain the matched rules (`S3` & `D1`).
 - Toggle **OS-level control required** ON → click **Evaluate Workload** → show it immediately switches to **IaaS** (`S1`).
-- Click the **Food Delivery** template to show spiky lunch/dinner peaks; switch to **How We Decide** for 10 seconds to show every rule, formula, and the rate card synced from `config/cloudwise.config.js`.
+- Show the **Food Delivery** template to show spiky lunch/dinner peaks; switch to **How We Decide** for 10 seconds to show every rule, formula, and the rate card synced from `backend/config/cloudwise.config.js`.
 
 ## 0:55 – 1:35 · Cost Comparison & Bonus Features
 - Walk through the **Monthly Cost Comparison** table (Compute, Storage, Transfer, Total separated for all 5 options).

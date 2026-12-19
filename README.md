@@ -43,8 +43,8 @@ The backend exposes `GET /api/config` so the frontend displays the exact same pa
 
 | Layer | Technology | Where It Runs | Service Model | Why Chosen |
 |---|---|---|---|---|
-| **Frontend (UI)** | React 18, Vite, Tailwind CSS, Recharts, jsPDF | Vercel Hobby | **PaaS** | Zero-config Git deployments, global CDN, SPA routing via `vercel.json`, free tier with no card. |
-| **Backend (API)** | Node.js, Express, `pg` | Render Free Web Service | **PaaS** | Stateless REST API hosting the deterministic calculation engine, input validation, and `/health` endpoint. |
+| **Frontend (UI)** | React 18, Vite, Tailwind CSS, Recharts, jsPDF | Vercel Hobby | **PaaS** | Zero-config Git deployments, global CDN, SPA routing via `frontend/vercel.json`, free tier with no card. |
+| **Backend (API)** | Node.js, Express, `pg` | Vercel Services (`backend/src/index.js`) or Render Free (`backend/src/server.js`) | **PaaS** | Stateless REST API hosting the deterministic calculation engine, input validation, and `/health` endpoint. |
 | **Database** | PostgreSQL 16 (JSONB + relational summary columns) | Neon Free | **PaaS** (Serverless DB) | Managed serverless Postgres that scales to zero when idle and persists scenarios across restarts. |
 | **Object Storage** | Not needed | — | — | Scenario payloads fit cleanly in PostgreSQL JSONB; PDF reports generate client-side with `jsPDF`. |
 | **Source Control & CI/CD** | Git & GitHub | GitHub (Public Repo) | **SaaS** | Version history, commit verification via `/health`, and automatic deploys to Vercel and Render. |
@@ -144,7 +144,7 @@ Listed from `.env.example` (names only — no real secrets committed):
 - `GIT_COMMIT` — Optional commit SHA override (Render sets `RENDER_GIT_COMMIT` automatically)
 
 ### Frontend (`frontend/.env`)
-- `VITE_API_BASE_URL` — Deployed Render backend base URL (leave empty in local dev to use Vite proxy)
+- `VITE_API_BASE_URL` — Leave empty/unset when using root `vercel.json` multi-service same-origin routing (or in local dev with Vite proxy); set to your Render URL only if hosting backend separately.
 
 ---
 
@@ -195,8 +195,8 @@ Listed from `.env.example` (names only — no real secrets committed):
 
 ## 10. Important Deployment Links
 
-- **Live Frontend (Vercel):** `<ADD_VERCEL_URL_AFTER_DEPLOY>`
-- **Backend `/health` (Render):** `<ADD_RENDER_URL_AFTER_DEPLOY>/health`
+- **Live App (Vercel):** `<ADD_VERCEL_URL_AFTER_DEPLOY>`
+- **Backend `/health`:** `<ADD_VERCEL_OR_RENDER_URL_AFTER_DEPLOY>/health`
 - **Public GitHub Repository:** https://github.com/utkarsh1906-keshari/Cloud-Wise
 - **Demo Video (2–3 min):** `<ADD_UNLISTED_YOUTUBE_OR_DRIVE_URL>`
 

@@ -39,14 +39,18 @@ export default function ComparePage() {
     setListError(null);
     try {
       const data = await listScenarios();
-      setScenarios(data.scenarios);
-      if (data.scenarios.length > 0 && !searchParams.get('a')) {
-        setIdA(data.scenarios[0].id);
-      }
-      if (data.scenarios.length > 1 && !searchParams.get('b')) {
-        const candidateB = data.scenarios.find((s) => s.id !== (searchParams.get('a') || data.scenarios[0].id));
-        if (candidateB) setIdB(candidateB.id);
-      }
+      const rows = data.scenarios;
+      setScenarios(rows);
+      const validIds = new Set(rows.map((s) => s.id));
+      const paramA = searchParams.get('a');
+      const paramB = searchParams.get('b');
+      const nextA = paramA && validIds.has(paramA) ? paramA : rows[0]?.id || '';
+      const nextB =
+        paramB && validIds.has(paramB) && paramB !== nextA
+          ? paramB
+          : rows.find((s) => s.id !== nextA)?.id || '';
+      setIdA(nextA);
+      setIdB(nextB);
     } catch (err) {
       setListError(err.message);
     } finally {
@@ -97,9 +101,15 @@ export default function ComparePage() {
     try {
       await deleteScenario(id);
       setToast({ message: `Deleted "${name}".`, tone: 'ok' });
-      if (idA === id) setIdA('');
-      if (idB === id) setIdB('');
-      fetchList();
+      const remaining = scenarios.filter((s) => s.id !== id);
+      setScenarios(remaining);
+      const nextA = idA && idA !== id ? idA : remaining[0]?.id || '';
+      const nextB =
+        idB && idB !== id && idB !== nextA
+          ? idB
+          : remaining.find((s) => s.id !== nextA)?.id || '';
+      setIdA(nextA);
+      setIdB(nextB);
     } catch (err) {
       setToast({ message: err.message, tone: 'error' });
     }
@@ -147,6 +157,8 @@ export default function ComparePage() {
             <label className="block space-y-1">
               <span className="label-caps">Scenario A (Baseline)</span>
               <select
+                id="compare-scenario-a"
+                name="scenarioA"
                 value={idA}
                 onChange={(e) => setIdA(e.target.value)}
                 className="input-field text-xs"
@@ -163,6 +175,8 @@ export default function ComparePage() {
             <label className="block space-y-1">
               <span className="label-caps">Scenario B (Candidate)</span>
               <select
+                id="compare-scenario-b"
+                name="scenarioB"
                 value={idB}
                 onChange={(e) => setIdB(e.target.value)}
                 className="input-field text-xs"

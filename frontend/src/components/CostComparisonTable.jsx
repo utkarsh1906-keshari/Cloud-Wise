@@ -65,7 +65,7 @@ export default function CostComparisonTable({ costs }) {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-line bg-canvas text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-              <th className="py-2.5 pl-5 pr-3">Option</th>
+              <th className="py-2.5 pl-5 pr-3 min-w-[220px]">Option</th>
               <th className="py-2.5 px-3 text-right">Compute</th>
               <th className="py-2.5 px-3 text-right">Storage</th>
               <th className="py-2.5 px-3 text-right">Transfer</th>

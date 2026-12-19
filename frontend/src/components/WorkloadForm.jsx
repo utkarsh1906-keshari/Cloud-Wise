@@ -93,6 +93,7 @@ export default function WorkloadForm({
               min="1"
               step="1"
               value={form.users}
+              aria-invalid={Boolean(errors.users)}
               onWheel={(e) => e.currentTarget.blur()}
               onChange={(e) => handleNumberInput('users', e.target.value)}
               className={`input-field font-mono tabular ${errors.users ? 'input-field-error' : ''}`}
@@ -113,6 +114,7 @@ export default function WorkloadForm({
                 min="0"
                 step="1"
                 value={form.storageGb}
+                aria-invalid={Boolean(errors.storageGb)}
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => handleNumberInput('storageGb', e.target.value)}
                 className={`input-field font-mono tabular ${errors.storageGb ? 'input-field-error' : ''}`}
@@ -132,6 +134,7 @@ export default function WorkloadForm({
                 min="0"
                 step="1"
                 value={form.dataOutGb}
+                aria-invalid={Boolean(errors.dataOutGb)}
                 onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => handleNumberInput('dataOutGb', e.target.value)}
                 className={`input-field font-mono tabular ${errors.dataOutGb ? 'input-field-error' : ''}`}
