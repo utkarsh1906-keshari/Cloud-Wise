@@ -107,8 +107,8 @@ If all **800 students** open and use CloudWise simultaneously:
 
 ```bash
 # 1. Clone the repository
-git clone <YOUR_PUBLIC_GITHUB_REPO_URL>
-cd cloudwise
+git clone https://github.com/utkarsh1906-keshari/Cloud-Wise.git
+cd Cloud-Wise
 
 # 2. Install backend and frontend dependencies
 npm --prefix backend install
