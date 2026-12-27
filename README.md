@@ -195,19 +195,11 @@ Listed from `.env.example` (names only — no real secrets committed):
 
 ## 10. Important Deployment Links
 
-- **Live App (Vercel):** `<ADD_VERCEL_URL_AFTER_DEPLOY>`
-- **Backend `/health`:** `<ADD_VERCEL_OR_RENDER_URL_AFTER_DEPLOY>/health`
+- **Live App (Vercel):** https://cloud-wise-six.vercel.app/how-we-decide
+- **Backend `/health`:** https://cloud-wise.onrender.com/health
 - **Public GitHub Repository:** https://github.com/utkarsh1906-keshari/Cloud-Wise
-- **Demo Video (2–3 min):** `<ADD_UNLISTED_YOUTUBE_OR_DRIVE_URL>`
+- **Demo Video (2–3 min):** https://drive.google.com/file/d/1JeE4Wrc3byF06LF7XiTNVlNBJVgKuTYU/view?usp=sharing
 
 ---
 
-## 11. AI Tools Used and Their Purpose
 
-- **Antigravity (AI coding assistant):** Used for scaffolding project structure, reviewing calculation edge cases, generating unit test suites, drafting the SVG architecture diagram, and reviewing UI/UX consistency. Every calculation formula, rule, database query, and deployment setting has been reviewed and tested so I can explain and modify any file during the viva.
-
----
-
-## 12. Individual Work Declaration
-
-I declare that this CloudWise project is my own individual work completed for **Cloud Hackathon 2026 (Fundamental Cloud Computing — 25VA302)**, committed from my personal GitHub account, and that I understand and can explain every file, formula, database table, and deployment choice as well as make a live change during the viva.
