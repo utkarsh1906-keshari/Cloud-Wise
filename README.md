@@ -3,8 +3,8 @@
 ## 1. Project Overview
 
 - **Project Name:** CloudWise
-- **Student Name:** Utkarsh Keshari *(confirm/update before submission)*
-- **University Roll Number:** `2500320101265` *(confirm/update before submission)*
+- **Student Name:** Utkarsh Keshari 
+- **University Roll Number:** `2500320101265`
 - **Problem Chosen:** Problem 2 — CloudWise (Cloud Hackathon 2026, Fundamental Cloud Computing — 25VA302)
 - **Summary (15 words):** Deterministic cloud service-model advisor, cost comparator, and 24-hour elasticity simulator using ABES Cloud pricing.
 
