@@ -195,7 +195,7 @@ Listed from `.env.example` (names only — no real secrets committed):
 
 ## 10. Important Deployment Links
 
-- **Live App (Vercel):** https://cloud-wise-six.vercel.app/how-we-decide
+- **Live App (Vercel):** https://cloud-wise-six.vercel.app
 - **Backend `/health`:** https://cloud-wise.onrender.com/health
 - **Public GitHub Repository:** https://github.com/utkarsh1906-keshari/Cloud-Wise
 - **Demo Video (2–3 min):** https://drive.google.com/file/d/1JeE4Wrc3byF06LF7XiTNVlNBJVgKuTYU/view?usp=sharing
